@@ -103,8 +103,7 @@ def test_materials_follow_segment_id_not_position():
     actual = asyncio.run(render_map(with_gap, "test_materials_with_gap"))
 
     assert actual.tobytes() == expected.tobytes()
-
-
+    
 if __name__ == "__main__":
     result = asyncio.run(run_materials())
     if result:
