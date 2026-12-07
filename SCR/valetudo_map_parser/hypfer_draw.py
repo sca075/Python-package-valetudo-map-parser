@@ -69,17 +69,22 @@ class ImageDraw:
             A tuple of (room_id, img_np_array)
         """
         room_id = 0
+        # Non-wrapping draw index for segment layers. Unlike room_id (which
+        # cycles mod 16 for palette selection), this tracks the true segment
+        # draw position so segment_ids can be indexed correctly past 16 rooms.
+        segment_index = 0
 
         # Sequential processing for rooms/segments (dependencies require this)
         for compressed_pixels in compressed_pixels_list:
             pixels = self.img_h.data.sublist(compressed_pixels, 3)
 
             if layer_type in ["segment", "floor"]:
-                img_np_array, room_id = await self._process_room_layer(
+                img_np_array, room_id, segment_index = await self._process_room_layer(
                     img_np_array,
                     pixels,
                     layer_type,
                     room_id,
+                    segment_index,
                     pixel_size,
                     color_zone_clean,
                 )
@@ -91,7 +96,14 @@ class ImageDraw:
         return room_id, img_np_array
 
     async def _process_room_layer(
-        self, img_np_array, pixels, layer_type, room_id, pixel_size, color_zone_clean
+        self,
+        img_np_array,
+        pixels,
+        layer_type,
+        room_id,
+        segment_index,
+        pixel_size,
+        color_zone_clean,
     ):
         """Process a room layer (segment or floor)."""
         # Check if this room should be drawn
@@ -131,7 +143,16 @@ class ImageDraw:
                         DrawableElement.MATERIAL_OVERLAY
                     )
                 ):
-                    segment_id = str(room_id + 1)
+                    # Valetudo segment IDs can have gaps, so the draw position
+                    # (segment_index) is not the segment ID. segment_index does
+                    # not wrap mod 16 the way room_id does, so it stays correct
+                    # past the first 16 segments.
+                    segment_ids = getattr(self.img_h.json_data, "segment_ids", [])
+                    segment_id = (
+                        segment_ids[segment_index]
+                        if segment_index < len(segment_ids)
+                        else None
+                    )
                     materials = getattr(self.img_h.json_data, "materials", {})
                     material = materials.get(segment_id)
                     if material and material != "generic":
@@ -152,14 +173,17 @@ class ImageDraw:
                             material_colors,
                         )
 
-            # Increment room_id only for segment layers, not for floor layers
+            # Increment indices only for segment layers, not for floor layers.
+            # room_id cycles mod 16 for palette selection; segment_index does
+            # not wrap so it tracks the true draw position for segment_ids.
             if layer_type == "segment":
                 room_id = (room_id + 1) % 16  # Cycle room_id back to 0 after 15
+                segment_index += 1
 
         except IndexError as e:
             _LOGGER.debug("%s: Image Draw Error: %s", self.file_name, str(e))
 
-        return img_np_array, room_id
+        return img_np_array, room_id, segment_index
 
     def _apply_material_overlay(
         self, img_np_array, pixels, pixel_size, material, material_colors
