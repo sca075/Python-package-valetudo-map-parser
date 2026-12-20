@@ -356,6 +356,7 @@ class ImageDraw:
         color_zone_clean: Color,
         color_no_go: Color,
         color_carpet: Color = None,
+        color_no_mop: Color = None,
     ) -> NumpyArray:
         """Get the zone clean from the JSON data with parallel processing."""
 
@@ -384,9 +385,9 @@ class ImageDraw:
 
             # No-mop zones
             no_mop_zones = zone_clean.get("no_mop_area")
-            if no_mop_zones:
+            if no_mop_zones and self.img_h.drawing_config.is_enabled(DrawableElement.NO_MOP_AREA):
                 np_array = await self.img_h.draw.zones(
-                    np_array, no_mop_zones, color_no_go
+                    np_array, no_mop_zones, color_no_mop if color_no_mop else color_no_go
                 )
 
             # Carpet zones

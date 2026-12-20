@@ -77,6 +77,7 @@ color_move = (238, 247, 255, 255)
 color_mop_move = (238, 225, 255, 255)
 color_robot = (255, 255, 204, 255)
 color_no_go = (255, 0, 0, 255)
+color_no_mop = (147, 112, 219, 255)  # Violet color for no-mop areas
 color_go_to = (0, 255, 0, 255)
 color_background = (0, 125, 255, 255)
 color_zone_clean = (255, 255, 255, 125)
@@ -188,6 +189,7 @@ class SupportedColor(StrEnum):
     ROBOT = "color_robot"
     GO_TO = "color_go_to"
     NO_GO = "color_no_go"
+    NO_MOP = "color_no_mop"
     ZONE_CLEAN = "color_zone_clean"
     CARPET = "color_carpet"
     OBSTACLE = "color_obstacle"
@@ -215,6 +217,7 @@ class DefaultColors:
         SupportedColor.ROBOT: (255, 255, 204),
         SupportedColor.GO_TO: (0, 255, 0),
         SupportedColor.NO_GO: (255, 0, 0),
+        SupportedColor.NO_MOP: (147, 112, 219),
         SupportedColor.ZONE_CLEAN: (255, 255, 255),
         SupportedColor.CARPET: (67, 103, 125),
         SupportedColor.OBSTACLE: (255, 0, 0),
