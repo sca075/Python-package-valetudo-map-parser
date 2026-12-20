@@ -358,7 +358,14 @@ class ImageDraw:
         color_carpet: Color = None,
         color_no_mop: Color = None,
     ) -> NumpyArray:
-        """Get the zone clean from the JSON data with parallel processing."""
+        """Get the zone clean from the JSON data.
+
+        Each zone type is drawn only if its own element is enabled:
+        RESTRICTED_AREA for the active and no-go zones, NO_MOP_AREA for the
+        no-mop zones (independent of RESTRICTED_AREA) and CARPET for carpets.
+        """
+        drawing_config = self.img_h.drawing_config
+        restricted_enabled = drawing_config.is_enabled(DrawableElement.RESTRICTED_AREA)
 
         try:
             zone_clean = self.img_h.data.find_zone_entities(m_json)
@@ -371,31 +378,34 @@ class ImageDraw:
 
             # Active zones
             zones_active = zone_clean.get("active_zone")
-            if zones_active:
+            if zones_active and restricted_enabled:
                 np_array = await self.img_h.draw.zones(
                     np_array, zones_active, color_zone_clean
                 )
 
             # No-go zones
             no_go_zones = zone_clean.get("no_go_area")
-            if no_go_zones:
+            if no_go_zones and restricted_enabled:
                 np_array = await self.img_h.draw.zones(
                     np_array, no_go_zones, color_no_go
                 )
 
-            # No-mop zones
+            # No-mop zones, fall back to the no-go color if no color is given
             no_mop_zones = zone_clean.get("no_mop_area")
-            if no_mop_zones and self.img_h.drawing_config.is_enabled(DrawableElement.NO_MOP_AREA):
+            if no_mop_zones and drawing_config.is_enabled(DrawableElement.NO_MOP_AREA):
                 np_array = await self.img_h.draw.zones(
-                    np_array, no_mop_zones, color_no_mop if color_no_mop else color_no_go
+                    np_array,
+                    no_mop_zones,
+                    color_no_go if color_no_mop is None else color_no_mop,
                 )
 
-            # Carpet zones
+            # Carpet zones (kept behind RESTRICTED_AREA as before this change)
             carpet_zones = zone_clean.get("carpet")
             if (
                 carpet_zones
                 and color_carpet
-                and self.img_h.drawing_config.is_enabled(DrawableElement.CARPET)
+                and restricted_enabled
+                and drawing_config.is_enabled(DrawableElement.CARPET)
             ):
                 np_array = await self.img_h.draw.zones(
                     np_array, carpet_zones, color_carpet

@@ -45,6 +45,7 @@ from ..const import (
     DEFAULT_VALUES,
     NOT_STREAMING_STATES,
 )
+from .colors import ColorsManagement
 from .types import (
     CameraModes,
     Colors,
@@ -226,8 +227,8 @@ class CameraShared:
         return obstacle_links
 
     def update_user_colors(self, user_colors):
-        """Update user colors palette"""
-        self.user_colors = user_colors
+        """Update user colors palette, completing lists from older versions."""
+        self.user_colors = ColorsManagement.pad_user_colors(user_colors)
 
     def get_user_colors(self):
         """Return user colors"""

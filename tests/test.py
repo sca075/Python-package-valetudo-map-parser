@@ -36,7 +36,7 @@ logging.basicConfig(
 _LOGGER = logging.getLogger(__name__)
 
 # ----- Test Configuration -----
-TEST_FILE = "X40_carpet.json"  # Changed to test.json which has path data
+TEST_FILE = "ValetudoMapExport-TightSquigglyTrout-2026-12-20T23-40-22.json"  # Changed to test.json which has path data
 FRAME_COUNT = 10  # Set to 1/10/25/50/100 as needed
 ENABLE_PROFILER = True  # Master switch for profiler usage
 ENABLE_CPU_TIMING = False  # Lightweight per-frame CPU timing (process CPU time)
