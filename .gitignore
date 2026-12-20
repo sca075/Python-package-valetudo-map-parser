@@ -1,0 +1,122 @@
+# --- IDEs and editors ---
+# JetBrains (PyCharm, IntelliJ, CLion, WebStorm, ...)
+.idea/
+*.iml
+*.ipr
+*.iws
+out/
+cmake-build-*/
+
+# Visual Studio Code
+.vscode/
+*.code-workspace
+.history/
+
+# Visual Studio
+.vs/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# Eclipse / PyDev
+.project
+.pydevproject
+.classpath
+.settings/
+.metadata/
+
+# Spyder / Rope
+.spyderproject
+.spyproject
+.ropeproject
+
+# Sublime Text
+*.sublime-project
+*.sublime-workspace
+
+# Vim / Emacs / Neovim
+*.swp
+*.swo
+*~
+\#*\#
+.\#*
+.netrwhist
+Session.vim
+.dir-locals.el
+
+# Atom / Zed / Fleet / Cursor / Windsurf
+.atom/
+.zed/
+.fleet/
+.cursor/
+.windsurf/
+
+# Kate / KDevelop / Geany / NetBeans
+.kdev4/
+*.kdev4
+nbproject/
+.geany/
+
+# Other AI/IDE helpers
+.aider*
+.continue/
+.codeium/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# --- OS files ---
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+dist/
+develop-eggs/
+eggs/
+.eggs/
+sdist/
+wheels/
+*.egg-info/
+*.egg
+pip-wheel-metadata/
+MANIFEST
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Tooling caches
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.pytype/
+.pyre/
+.tox/
+.nox/
+.hypothesis/
+
+# Coverage
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+
+# Local environment
+.env
