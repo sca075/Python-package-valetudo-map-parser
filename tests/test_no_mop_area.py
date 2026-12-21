@@ -15,6 +15,10 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from SCR.valetudo_map_parser.config.colors import ColorsManagement
+from SCR.valetudo_map_parser.config.drawable_elements import (
+    DrawableElement,
+    DrawingConfig,
+)
 from SCR.valetudo_map_parser.config.shared import CameraSharedManager
 from SCR.valetudo_map_parser.const import COLORS
 from SCR.valetudo_map_parser.hypfer_handler import HypferMapImageHandler
@@ -136,6 +140,30 @@ def test_colors_list_ends_with_no_mop():
         "mop_move",
     ]
     assert COLORS[13] == "no_mop"
+
+
+def test_drawing_config_no_mop_color_is_independent_from_no_go():
+    """color_no_mop must not be overwritten by color_no_go in DrawingConfig."""
+    device_info = build_device_info()
+    config = DrawingConfig()
+    config.update_from_device_info(device_info)
+
+    no_mop_color = config.get_property(DrawableElement.NO_MOP_AREA, "color")
+    restricted_color = config.get_property(DrawableElement.RESTRICTED_AREA, "color")
+
+    assert no_mop_color[:3] == NO_MOP_RGB
+    assert restricted_color[:3] == NO_GO_RGB
+
+
+def test_drawing_config_without_no_mop_color_keeps_default():
+    """An old device_info without color_no_mop keeps the default no-mop color."""
+    device_info = {"color_no_go": list(NO_GO_RGB)}
+    config = DrawingConfig()
+    config.update_from_device_info(device_info)
+
+    no_mop_color = config.get_property(DrawableElement.NO_MOP_AREA, "color")
+
+    assert no_mop_color[:3] == DEFAULT_NO_MOP_RGB
 
 
 def test_no_mop_drawn_with_own_color():
