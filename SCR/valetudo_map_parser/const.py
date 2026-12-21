@@ -56,6 +56,7 @@ COLORS = [
     "material_wood",
     "material_tile",
     "mop_move",
+    "no_mop",  # Append only: the position is the index in shared.user_colors.
 ]
 
 SENSOR_NO_DATA = {
@@ -111,6 +112,7 @@ DEFAULT_VALUES = {
     "color_robot": [255, 255, 204],
     "color_go_to": [0, 255, 0],
     "color_no_go": [255, 0, 0],
+    "color_no_mop": [147, 112, 219],
     "color_zone_clean": [255, 255, 255],
     "color_carpet": [67, 103, 125],
     "color_background": [0, 125, 255],
@@ -124,6 +126,7 @@ DEFAULT_VALUES = {
     "alpha_robot": 255.0,
     "alpha_go_to": 255.0,
     "alpha_no_go": 125.0,
+    "alpha_no_mop": 125.0,
     "alpha_zone_clean": 125.0,
     "alpha_carpet": 255.0,
     "alpha_background": 255.0,
@@ -264,6 +267,7 @@ COLOR_MATERIAL_WOOD = "color_material_wood"
 COLOR_MATERIAL_TILE = "color_material_tile"
 COLOR_ROBOT = "color_robot"
 COLOR_NO_GO = "color_no_go"
+COLOR_NO_MOP = "color_no_mop"
 COLOR_GO_TO = "color_go_to"
 COLOR_BACKGROUND = "color_background"
 COLOR_ZONE_CLEAN = "color_zone_clean"
@@ -295,6 +299,7 @@ ALPHA_MOVE = "alpha_move"
 ALPHA_MOP_MOVE = "alpha_mop_move"
 ALPHA_ROBOT = "alpha_robot"
 ALPHA_NO_GO = "alpha_no_go"
+ALPHA_NO_MOP = "alpha_no_mop"
 ALPHA_GO_TO = "alpha_go_to"
 ALPHA_BACKGROUND = "alpha_background"
 ALPHA_MATERIAL_WOOD = "alpha_material_wood"

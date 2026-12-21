@@ -14,6 +14,7 @@ from mvcrender.autocrop import AutoCrop
 from PIL import Image
 
 from .config.async_utils import AsyncPIL
+from .config.colors import ColorsManagement
 from .config.drawable_elements import DrawableElement
 from .config.shared import CameraShared
 from .config.types import (
@@ -229,13 +230,17 @@ class HypferMapImageHandler(BaseHandler, AutoCrop):
         self, img_np_array, m_json, entity_dict, colors, path_enabled
     ):
         """Draw dynamic elements like zones, paths, and go-to targets."""
-        if self.drawing_config.is_enabled(DrawableElement.RESTRICTED_AREA):
+        # Each zone type is gated by its own element inside async_draw_zones.
+        if self.drawing_config.is_enabled(
+            DrawableElement.RESTRICTED_AREA
+        ) or self.drawing_config.is_enabled(DrawableElement.NO_MOP_AREA):
             img_np_array = await self.imd.async_draw_zones(
                 m_json,
                 img_np_array,
                 colors["zone_clean"],
                 colors["no_go"],
                 colors.get("carpet"),
+                colors.get("no_mop"),
             )
 
         if self.drawing_config.is_enabled(DrawableElement.GO_TO_TARGET):
@@ -291,9 +296,8 @@ class HypferMapImageHandler(BaseHandler, AutoCrop):
         @return Image.Image: PIL Image.
         """
         # Initialize the colors.
-        colors: Colors = {
-            name: self.shared.user_colors[idx] for idx, name in enumerate(COLORS)
-        }
+        user_colors = ColorsManagement.pad_user_colors(self.shared.user_colors)
+        colors: Colors = {name: user_colors[idx] for idx, name in enumerate(COLORS)}
         # Initialize img_np_array to None before conditional
         img_np_array = None
         # Check if the JSON data is not None else process the image.

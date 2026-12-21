@@ -17,6 +17,7 @@ from ..const import (
     ALPHA_MOP_MOVE,
     ALPHA_MOVE,
     ALPHA_NO_GO,
+    ALPHA_NO_MOP,
     ALPHA_ROBOT,
     ALPHA_ROOM_0,
     ALPHA_ROOM_1,
@@ -46,6 +47,7 @@ from ..const import (
     COLOR_MOP_MOVE,
     COLOR_MOVE,
     COLOR_NO_GO,
+    COLOR_NO_MOP,
     COLOR_ROBOT,
     COLOR_ROOM_0,
     COLOR_ROOM_1,
@@ -77,6 +79,7 @@ color_move = (238, 247, 255, 255)
 color_mop_move = (238, 225, 255, 255)
 color_robot = (255, 255, 204, 255)
 color_no_go = (255, 0, 0, 255)
+color_no_mop = (147, 112, 219, 255)  # Violet color for no-mop areas
 color_go_to = (0, 255, 0, 255)
 color_background = (0, 125, 255, 255)
 color_zone_clean = (255, 255, 255, 125)
@@ -138,6 +141,29 @@ base_colors_array = [
     color_mop_move,  # [12]
 ]
 
+# Canonical order of the user_colors list: (color key, default color, alpha key).
+# It must match ColorIndex and const.COLORS. Append only, so the indices of the
+# existing entries never shift for configurations created before an entry existed.
+BASE_COLOR_KEYS = [
+    (COLOR_WALL, color_wall, ALPHA_WALL),
+    (COLOR_ZONE_CLEAN, color_zone_clean, ALPHA_ZONE_CLEAN),
+    (COLOR_ROBOT, color_robot, ALPHA_ROBOT),
+    (COLOR_BACKGROUND, color_background, ALPHA_BACKGROUND),
+    (COLOR_MOVE, color_move, ALPHA_MOVE),
+    (COLOR_CHARGER, color_charger, ALPHA_CHARGER),
+    (COLOR_CARPET, color_carpet, ALPHA_CARPET),
+    (COLOR_NO_GO, color_no_go, ALPHA_NO_GO),
+    (COLOR_GO_TO, color_go_to, ALPHA_GO_TO),
+    (COLOR_TEXT, color_text, ALPHA_TEXT),
+    (COLOR_MATERIAL_WOOD, color_material_wood, ALPHA_MATERIAL_WOOD),
+    (COLOR_MATERIAL_TILE, color_material_tile, ALPHA_MATERIAL_TILE),
+    (COLOR_MOP_MOVE, color_mop_move, ALPHA_MOP_MOVE),
+    (COLOR_NO_MOP, color_no_mop, ALPHA_NO_MOP),
+]
+
+# Alpha used when the user did not configure one. Elements not listed use 255.
+DEFAULT_ALPHA_BY_KEY = {ALPHA_NO_MOP: 125.0}  # Semi-transparent like the no-go areas.
+
 # Might be not used in the future we may remove it.
 color_array = [
     base_colors_array[0],  # color_wall
@@ -159,7 +185,7 @@ class ColorIndex(IntEnum):
     """
     Named indices for user_colors array.
     This prevents hardcoded indices and makes the code maintainable.
-    The order must match the order in set_initial_colours() base_color_keys.
+    The order must match BASE_COLOR_KEYS.
     """
 
     WALL = 0
@@ -175,6 +201,7 @@ class ColorIndex(IntEnum):
     MATERIAL_WOOD = 10
     MATERIAL_TILE = 11
     MOP_MOVE = 12
+    NO_MOP = 13
 
 
 class SupportedColor(StrEnum):
@@ -188,6 +215,7 @@ class SupportedColor(StrEnum):
     ROBOT = "color_robot"
     GO_TO = "color_go_to"
     NO_GO = "color_no_go"
+    NO_MOP = "color_no_mop"
     ZONE_CLEAN = "color_zone_clean"
     CARPET = "color_carpet"
     OBSTACLE = "color_obstacle"
@@ -215,6 +243,7 @@ class DefaultColors:
         SupportedColor.ROBOT: (255, 255, 204),
         SupportedColor.GO_TO: (0, 255, 0),
         SupportedColor.NO_GO: (255, 0, 0),
+        SupportedColor.NO_MOP: (147, 112, 219),
         SupportedColor.ZONE_CLEAN: (255, 255, 255),
         SupportedColor.CARPET: (67, 103, 125),
         SupportedColor.OBSTACLE: (255, 0, 0),
@@ -347,23 +376,6 @@ class ColorsManagement:
     def set_initial_colours(self, device_info: dict) -> None:
         """Set the initial colours for the map using optimized methods."""
         try:
-            # Define color keys and default values
-            base_color_keys = [
-                (COLOR_WALL, color_wall, ALPHA_WALL),
-                (COLOR_ZONE_CLEAN, color_zone_clean, ALPHA_ZONE_CLEAN),
-                (COLOR_ROBOT, color_robot, ALPHA_ROBOT),
-                (COLOR_BACKGROUND, color_background, ALPHA_BACKGROUND),
-                (COLOR_MOVE, color_move, ALPHA_MOVE),
-                (COLOR_CHARGER, color_charger, ALPHA_CHARGER),
-                (COLOR_CARPET, color_carpet, ALPHA_CARPET),
-                (COLOR_NO_GO, color_no_go, ALPHA_NO_GO),
-                (COLOR_GO_TO, color_go_to, ALPHA_GO_TO),
-                (COLOR_TEXT, color_text, ALPHA_TEXT),
-                (COLOR_MATERIAL_WOOD, color_material_wood, ALPHA_MATERIAL_WOOD),
-                (COLOR_MATERIAL_TILE, color_material_tile, ALPHA_MATERIAL_TILE),
-                (COLOR_MOP_MOVE, color_mop_move, ALPHA_MOP_MOVE),
-            ]
-
             room_color_keys = [
                 (COLOR_ROOM_0, color_room_0, ALPHA_ROOM_0),
                 (COLOR_ROOM_1, color_room_1, ALPHA_ROOM_1),
@@ -386,10 +398,11 @@ class ColorsManagement:
             # Extract user colors and alphas efficiently
             user_colors = [
                 device_info.get(color_key, default_color)
-                for color_key, default_color, _ in base_color_keys
+                for color_key, default_color, _ in BASE_COLOR_KEYS
             ]
             user_alpha = [
-                device_info.get(alpha_key, 255) for _, _, alpha_key in base_color_keys
+                device_info.get(alpha_key, DEFAULT_ALPHA_BY_KEY.get(alpha_key, 255))
+                for _, _, alpha_key in BASE_COLOR_KEYS
             ]
 
             # Extract room colors and alphas efficiently
@@ -418,35 +431,35 @@ class ColorsManagement:
     def initialize_user_colors(self, device_info: dict) -> List[Color]:
         """
         Initialize user-defined colors with defaults as fallback.
-        The order MUST match ColorIndex enum and set_initial_colours() base_color_keys.
+        The order MUST match ColorIndex enum and BASE_COLOR_KEYS.
         :param device_info: Dictionary containing user-defined colors.
         :return: List of RGBA colors for map elements.
         """
-        # Define the canonical order matching ColorIndex enum
-        base_color_keys = [
-            (COLOR_WALL, color_wall, ALPHA_WALL),
-            (COLOR_ZONE_CLEAN, color_zone_clean, ALPHA_ZONE_CLEAN),
-            (COLOR_ROBOT, color_robot, ALPHA_ROBOT),
-            (COLOR_BACKGROUND, color_background, ALPHA_BACKGROUND),
-            (COLOR_MOVE, color_move, ALPHA_MOVE),
-            (COLOR_CHARGER, color_charger, ALPHA_CHARGER),
-            (COLOR_CARPET, color_carpet, ALPHA_CARPET),
-            (COLOR_NO_GO, color_no_go, ALPHA_NO_GO),
-            (COLOR_GO_TO, color_go_to, ALPHA_GO_TO),
-            (COLOR_TEXT, color_text, ALPHA_TEXT),
-            (COLOR_MATERIAL_WOOD, color_material_wood, ALPHA_MATERIAL_WOOD),
-            (COLOR_MATERIAL_TILE, color_material_tile, ALPHA_MATERIAL_TILE),
-            (COLOR_MOP_MOVE, color_mop_move, ALPHA_MOP_MOVE),
-        ]
-
         colors = []
-        for color_key, default_color, alpha_key in base_color_keys:
+        for color_key, default_color, alpha_key in BASE_COLOR_KEYS:
             rgb = device_info.get(
                 color_key, default_color[:3] if default_color else (0, 0, 0)
             )
-            alpha = device_info.get(alpha_key, 255.0)
+            alpha = device_info.get(
+                alpha_key, DEFAULT_ALPHA_BY_KEY.get(alpha_key, 255.0)
+            )
             colors.append(self.add_alpha_to_color(rgb, alpha))
         return colors
+
+    @classmethod
+    def pad_user_colors(cls, user_colors: List[Color]) -> List[Color]:
+        """
+        Complete a user colors list created by an older version.
+        Entries missing at the end (e.g. no_mop) get their default color,
+        so indexing the list with const.COLORS never raises IndexError.
+        :param user_colors: List of RGBA colors in BASE_COLOR_KEYS order.
+        :return: A new list with one RGBA color for every BASE_COLOR_KEYS entry.
+        """
+        padded = list(user_colors)
+        for _, default_color, alpha_key in BASE_COLOR_KEYS[len(padded) :]:
+            alpha = DEFAULT_ALPHA_BY_KEY.get(alpha_key, 255.0)
+            padded.append(cls.add_alpha_to_color(default_color[:3], alpha))
+        return padded
 
     def initialize_rooms_colors(self, device_info: dict) -> List[Color]:
         """

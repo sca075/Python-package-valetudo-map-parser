@@ -94,7 +94,7 @@ class DrawingConfig:
             DrawableElement.PATH: SupportedColor.PATH,
             DrawableElement.PREDICTED_PATH: SupportedColor.PREDICTED_PATH,
             DrawableElement.GO_TO_TARGET: SupportedColor.GO_TO,
-            DrawableElement.NO_MOP_AREA: SupportedColor.NO_GO,  # Using NO_GO for no-mop areas
+            DrawableElement.NO_MOP_AREA: SupportedColor.NO_MOP,  # Using NO_MOP for no-mop areas
             DrawableElement.OBSTACLE: SupportedColor.NO_GO,  # Using NO_GO for obstacles
             DrawableElement.CARPET: SupportedColor.CARPET,
         }
@@ -214,7 +214,7 @@ class DrawingConfig:
             DrawableElement.PATH: SupportedColor.PATH,
             DrawableElement.PREDICTED_PATH: SupportedColor.PREDICTED_PATH,
             DrawableElement.GO_TO_TARGET: SupportedColor.GO_TO,
-            DrawableElement.NO_MOP_AREA: SupportedColor.NO_GO,
+            DrawableElement.NO_MOP_AREA: SupportedColor.NO_MOP,
             DrawableElement.OBSTACLE: SupportedColor.NO_GO,
             DrawableElement.CARPET: SupportedColor.CARPET,
         }
