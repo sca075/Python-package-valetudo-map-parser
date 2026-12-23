@@ -13,7 +13,11 @@ import numpy as np
 from scipy.ndimage import binary_dilation, binary_erosion
 from scipy.spatial import ConvexHull  # pylint: disable=no-name-in-module
 
-from .config.drawable_elements import DrawableElement, DrawingConfig
+from .config.drawable_elements import (
+    DrawableElement,
+    DrawingConfig,
+    segment_is_enabled,
+)
 from .config.types import LOGGER, RoomsProperties
 from .map_data import RandImageData
 
@@ -40,6 +44,7 @@ class RoomsHandler:
         """
         self.vacuum_id = vacuum_id
         self.drawing_config = drawing_config
+        self.include_disabled = False
         self.current_json_data = (
             None  # Will store the current JSON data being processed
         )
@@ -88,25 +93,8 @@ class RoomsHandler:
         pixels = self.sublist(compressed_pixels, 3)
 
         # Check if this room is enabled in the drawing configuration
-        if self.drawing_config is not None:
-            # Convert segment_id to room element (ROOM_1 to ROOM_15)
-            try:
-                # Segment IDs might not be sequential, so we need to map them to room elements
-                # We'll use a simple approach: if segment_id is an integer, use it directly
-                room_element_id = int(segment_id)
-                if 1 <= room_element_id <= 15:
-                    room_element = getattr(
-                        DrawableElement, f"ROOM_{room_element_id}", None
-                    )
-                    if room_element:
-                        is_enabled = self.drawing_config.is_enabled(room_element)
-                        if not is_enabled:
-                            # Skip this room if it's disabled
-                            return None, None
-            except (ValueError, TypeError):
-                # If segment_id is not a valid integer, we can't map it to a room element
-                # In this case, we'll include the room (fail open)
-                pass
+        if not self.include_disabled and not self.room_is_enabled(segment_id):
+            return None, None
 
         # Optimization: Create a smaller mask for just the room area
         if not pixels:
@@ -199,7 +187,13 @@ class RoomsHandler:
 
         return room_id, room_data
 
-    async def async_extract_room_properties(self, json_data) -> RoomsProperties:
+    def room_is_enabled(self, segment_id) -> bool:
+        """Return whether a Valetudo segment ID is enabled for drawing."""
+        return segment_is_enabled(self.drawing_config, segment_id)
+
+    async def async_extract_room_properties(
+        self, json_data, include_disabled: bool = False
+    ) -> RoomsProperties:
         """Extract room properties from the JSON data.
 
         This method processes all room layers in the JSON data and extracts their outlines.
@@ -207,10 +201,12 @@ class RoomsHandler:
 
         Args:
             json_data: The JSON data from the vacuum
+            include_disabled: Keep hidden rooms in the result when True
 
         Returns:
             Dictionary of room properties
         """
+        self.include_disabled = include_disabled
         room_properties = {}
         pixel_size = json_data.get("pixelSize", 5)
         height = json_data["size"]["y"]
