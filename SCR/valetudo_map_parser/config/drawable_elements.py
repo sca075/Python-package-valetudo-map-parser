@@ -54,40 +54,6 @@ class DrawableElement(IntEnum):
     ROOM_15 = 115
 
 
-def segment_room_id(segment_id, fallback_index: int | None = None) -> int | None:
-    """Return the Valetudo segment ID used for room visibility.
-
-    ``disable_room_N`` and ``DrawableElement.ROOM_N`` refer to Valetudo segment
-    ID N. Draw order is only a fallback when a layer has no usable segment ID.
-    """
-    room_id = None
-    try:
-        if segment_id is not None and str(segment_id).strip() != "":
-            room_id = int(segment_id)
-    except (TypeError, ValueError):
-        room_id = None
-    if room_id is None:
-        room_id = fallback_index
-    if room_id is None or not 1 <= room_id <= 15:
-        return None
-    return room_id
-
-
-def segment_is_enabled(
-    drawing_config, segment_id, fallback_index: int | None = None
-) -> bool:
-    """Return whether a segment should be drawn and published."""
-    if drawing_config is None:
-        return True
-    room_id = segment_room_id(segment_id, fallback_index)
-    if room_id is None:
-        return True
-    room_element = getattr(DrawableElement, f"ROOM_{room_id}", None)
-    if room_element is None:
-        return True
-    return drawing_config.is_enabled(room_element)
-
-
 class DrawingConfig:
     """Configuration for which elements to draw and their properties."""
 
