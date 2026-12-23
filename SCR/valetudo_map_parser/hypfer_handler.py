@@ -15,7 +15,7 @@ from PIL import Image
 
 from .config.async_utils import AsyncPIL
 from .config.colors import ColorsManagement
-from .config.drawable_elements import DrawableElement
+from .config.drawable_elements import DrawableElement, segment_room_id
 from .config.shared import CameraShared
 from .config.types import (
     LOGGER,
@@ -71,13 +71,20 @@ class HypferMapImageHandler(BaseHandler, AutoCrop):
     async def async_extract_room_properties(self, json_data) -> RoomsProperties:
         """Extract room properties from the JSON data."""
         room_properties = await self.rooms_handler.async_extract_room_properties(
-            json_data
+            json_data, include_disabled=True
         )
         if room_properties:
+            # Keep every segment in the store so the options form can still
+            # show and re-enable a room after it has been hidden.
             _ = RoomStore(self.file_name, room_properties)
+            visible_rooms = {
+                room_id: room_data
+                for room_id, room_data in room_properties.items()
+                if self.rooms_handler.room_is_enabled(room_id)
+            }
             # Convert room_properties to the format expected by async_get_robot_in_room
             self.rooms_pos = []
-            for room_id, room_data in room_properties.items():
+            for room_id, room_data in visible_rooms.items():
                 self.rooms_pos.append(
                     {
                         "id": room_id,
@@ -85,26 +92,25 @@ class HypferMapImageHandler(BaseHandler, AutoCrop):
                         "outline": room_data["outline"],
                     }
                 )
-        else:
-            self.rooms_pos = None
+            return visible_rooms
+        self.rooms_pos = None
         return room_properties
 
     def _identify_disabled_rooms(self) -> set:
-        """Identify which rooms are disabled in the drawing configuration."""
+        """Identify disabled rooms by Valetudo segment ID.
+
+        The returned values are 0-based ``ROOM_N`` indexes, matching the wall
+        filter's ``element - 101`` check.
+        """
         disabled_rooms = set()
-        room_id = 0
-        for layer_type, _ in self.json_data.layers.items():
-            if layer_type == "segment":
-                current_room_id = room_id + 1
-                if 1 <= current_room_id <= 15:
-                    room_element = getattr(
-                        DrawableElement, f"ROOM_{current_room_id}", None
-                    )
-                    if room_element and not self.drawing_config.is_enabled(
-                        room_element
-                    ):
-                        disabled_rooms.add(room_id)
-                room_id = (room_id + 1) % 16
+        segment_ids = getattr(self.json_data, "segment_ids", [])
+        for index, segment_id in enumerate(segment_ids):
+            room_id = segment_room_id(segment_id, fallback_index=index + 1)
+            if room_id is None:
+                continue
+            room_element = getattr(DrawableElement, f"ROOM_{room_id}", None)
+            if room_element and not self.drawing_config.is_enabled(room_element):
+                disabled_rooms.add(room_id - 1)
         return disabled_rooms
 
     async def _draw_layer_if_enabled(
@@ -118,14 +124,9 @@ class HypferMapImageHandler(BaseHandler, AutoCrop):
         room_id,
     ):
         """Draw a layer if it's enabled in the drawing configuration."""
-        is_room_layer = layer_type == "segment"
-
-        if is_room_layer:
-            current_room_id = room_id + 1
-            if 1 <= current_room_id <= 15:
-                room_element = getattr(DrawableElement, f"ROOM_{current_room_id}", None)
-                if not self.drawing_config.is_enabled(room_element):
-                    return room_id + 1, img_np_array  # Skip this room
+        # Segment visibility is applied per Valetudo segment ID while the
+        # segment list is drawn. Do not skip the whole segment layer from the
+        # first room flag.
 
         is_wall_layer = layer_type == "wall"
         if is_wall_layer and not self.drawing_config.is_enabled(DrawableElement.WALL):

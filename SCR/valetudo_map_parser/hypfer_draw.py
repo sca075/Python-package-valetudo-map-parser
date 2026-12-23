@@ -9,7 +9,7 @@ from __future__ import annotations
 import logging
 
 from .config.colors import ColorIndex
-from .config.drawable_elements import DrawableElement
+from .config.drawable_elements import DrawableElement, segment_is_enabled
 from .config.material import MaterialColors, MaterialTileRenderer
 from .config.types import Color, JsonType, NumpyArray, RobotPosition, RoomStore
 from .config.utils import point_in_polygon
@@ -106,15 +106,22 @@ class ImageDraw:
         color_zone_clean,
     ):
         """Process a room layer (segment or floor)."""
-        # Check if this room should be drawn
+        # Check if this room should be drawn. disable_room_N follows the
+        # Valetudo segment ID, which can differ from the draw-order index when
+        # segment IDs have gaps.
         draw_room = True
         if layer_type == "segment" and hasattr(self.img_h, "drawing_config"):
-            # The room_id is 0-based, but DrawableElement.ROOM_x is 1-based
-            current_room_id = room_id + 1
-            if 1 <= current_room_id <= 15:
-                room_element = getattr(DrawableElement, f"ROOM_{current_room_id}", None)
-                if room_element and hasattr(self.img_h.drawing_config, "is_enabled"):
-                    draw_room = self.img_h.drawing_config.is_enabled(room_element)
+            segment_ids = getattr(
+                getattr(self.img_h, "json_data", None), "segment_ids", []
+            )
+            segment_id = (
+                segment_ids[segment_index] if segment_index < len(segment_ids) else None
+            )
+            draw_room = segment_is_enabled(
+                self.img_h.drawing_config,
+                segment_id,
+                fallback_index=room_id + 1,
+            )
 
         # Get the room color
         room_color = self.img_h.shared.rooms_colors[room_id]

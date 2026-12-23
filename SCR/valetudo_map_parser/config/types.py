@@ -158,26 +158,24 @@ class RoomStore:
 
     @property
     def room_names(self) -> dict:
-        """Return room names in format {'room_0_name': 'SegmentID: RoomName', ...}.
-        Maximum of 16 rooms supported.
-        If no valid room data is available, returns DEFAULT_ROOMS_NAMES.
+        """Return room names keyed by Valetudo segment ID.
+
+        ``disable_room_N`` is described with ``{room_(N-1)_name}``, so segment
+        ID N must land on ``room_(N-1)_name`` even when segment IDs have gaps.
         """
-        # If we have valid room data from the vacuum, process it
         if isinstance(self.vacuums_data, dict) and len(self.vacuums_data) > 0:
             result = {}
-            room_idx = 0  # Separate counter for valid rooms
             for segment_id, room_data in self.vacuums_data.items():
-                if room_idx >= 16:  # Max 16 rooms supported
-                    break
-                # Room data should always be a dict (RoomProperty)
-                if isinstance(room_data, dict):
-                    room_name = room_data.get("name", f"Room {segment_id}")
-                    result[f"room_{room_idx}_name"] = f"{segment_id}: {room_name}"
-                    room_idx += 1
-            # If we processed at least one valid room, return the result
+                try:
+                    room_number = int(segment_id)
+                except (TypeError, ValueError):
+                    continue
+                if not 1 <= room_number <= 15 or not isinstance(room_data, dict):
+                    continue
+                room_name = room_data.get("name", f"Room {segment_id}")
+                result[f"room_{room_number - 1}_name"] = f"{segment_id}: {room_name}"
             if result:
                 return result
-        # No valid room data, return default room names
         return DEFAULT_ROOMS_NAMES.copy()
 
     @classmethod
